@@ -32,11 +32,11 @@ def build_kdp_interior_pdf(book_title, page_prompt, pdf_path, num_pages=24, base
     c = canvas.Canvas(pdf_path, pagesize=letter)
     w, h = letter
     # Title & Copyright Page
-    c.setFont("Helvetica-Bold", 26)
+    c.setFont("Helvetica-Bold", 17)
     c.drawCentredString(w / 2, h - 220, book_title)
     c.setFont("Helvetica", 13)
     c.drawCentredString(w / 2, h - 260, "Published by MALIK ANAS HOLDINGS LLC")
-    c.drawCentredString(w / 2, h - 285, "This Book Belongs To: ___________________________")
+    c.drawCentredString(w / 2, h - 285, "This Book Belongs To: _____________________")
     c.showPage()
 
     os.makedirs("tmp_pages", exist_ok=True)
@@ -44,7 +44,7 @@ def build_kdp_interior_pdf(book_title, page_prompt, pdf_path, num_pages=24, base
         img_file = f"tmp_pages/page_{p}.jpg"
         ok = generate_coloring_page(page_prompt, img_file, base_seed + p)
         if ok and os.path.exists(img_file):
-            c.drawImage(img_file, 45, 55, width=w - 90, height=h - 110, preserveAspectRatio=True)
+            c.drawImage(img_file, 58, 58, width=w - 116, height=h - 116, preserveAspectRatio=True)
             os.remove(img_file)
         else:
             c.setFont("Helvetica-Bold", 18)
@@ -99,4 +99,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
