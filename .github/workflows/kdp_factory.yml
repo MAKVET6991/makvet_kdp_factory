@@ -1,4 +1,4 @@
-﻿name: Automated Amazon KDP Book & Coloring Factory
+﻿name: Automated Book Factory & Store Publisher
 on:
   schedule:
     - cron: '0 14 * * 1,4'
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 jobs:
-  build-kdp-book:
+  build-and-publish-book:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,12 +14,18 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install Pillow reportlab
-      - name: Generate Print-Ready Amazon KDP PDF & Cover
+      - name: Generate Print-Ready PDF & Cover
         run: python kdp_book_factory.py
-      - name: Commit Ready-to-Publish Book Files
+      - name: Commit Book Files to GitHub
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "MakVet KDP Bot"
           git add generated_books/ kdp_state.json
-          git commit -m "feat(kdp): generated new print-ready Amazon KDP book" || exit 0
+          git commit -m "feat(kdp): generated new coloring book PDF and cover" || exit 0
           git push
+      - name: Auto-Publish Digital Book to MakVetMarket.com
+        env:
+          WC_CONSUMER_KEY: ${{ secrets.WC_CONSUMER_KEY }}
+          WC_CONSUMER_SECRET: ${{ secrets.WC_CONSUMER_SECRET }}
+          PUBLISH_ONLY: "1"
+        run: python kdp_book_factory.py
