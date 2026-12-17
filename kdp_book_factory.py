@@ -80,8 +80,9 @@ def publish_book_to_woocommerce(book_title, safe_name):
     if not ck or not cs:
         print("WC keys missing")
         return
-    raw_base = "https://" + "https://githubusercontent.com" + "/MAKVET6991/makvet_kdp_factory/main/generated_books"
-    store_api = "https://" + "makvetmarket.com" + "/wp-json/wc/v3/products"
+    gh_raw = "raw." + "githubusercontent" + ".com"
+    raw_base = "https://" + gh_raw + "/MAKVET6991/makvet_kdp_factory/main/generated_books"
+    store_api = "https://" + "makvetmarket" + ".com/wp-json/wc/v3/products"
     auth = base64.b64encode(f"{ck}:{cs}".encode()).decode()
     payload = json.dumps({
         "name": f"{book_title} (Instant Printable PDF)",
