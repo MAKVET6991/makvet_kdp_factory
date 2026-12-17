@@ -13,15 +13,12 @@ BOOK_TOPICS = [
 
 def generate_coloring_page(prompt, out_path, seed):
     enc = urllib.parse.quote(prompt)
-    host = "image." + "pollinations" + ".ai"
-    url = "https://" + host + f"/prompt/{enc}?width=1700&height=2200&model=flux&nologo=true&seed={seed}"
+    url = "https://" + "image.pollinations.ai" + f"/prompt/{enc}?width=1700&height=2200&model=flux&nologo=true&seed={seed}"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "MakVetKDPFactory/2.0"})
-        data = urllib.request.urlopen(req, timeout=35).read()
+        data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "MakVetKDP/2.0"}), timeout=35).read()
         if len(data) > 20000:
             open(out_path, "wb").write(data)
-            img = Image.open(out_path).convert("L")
-            img = img.point(lambda x: 0 if x < 180 else 255, "1").convert("RGB")
+            img = Image.open(out_path).convert("L").point(lambda x: 0 if x < 180 else 255, "1").convert("RGB")
             img.save(out_path, quality=95)
             return True
     except Exception:
@@ -37,7 +34,6 @@ def build_kdp_interior_pdf(book_title, page_prompt, pdf_path, num_pages=24, base
     c.drawCentredString(w / 2, h - 260, "Published by MALIK ANAS HOLDINGS LLC")
     c.drawCentredString(w / 2, h - 285, "This Book Belongs To: _____________________")
     c.showPage()
-
     os.makedirs("tmp_pages", exist_ok=True)
     for p in range(1, num_pages + 1):
         img_file = f"tmp_pages/page_{p}.jpg"
@@ -55,8 +51,7 @@ def build_kdp_interior_pdf(book_title, page_prompt, pdf_path, num_pages=24, base
 
 def build_kdp_cover_image(book_title, page_prompt, cover_path, seed):
     enc = urllib.parse.quote(f"vibrant colorful children book cover illustration for {book_title}, {page_prompt}, bright cheerful colors, 8k")
-    host = "image." + "pollinations" + ".ai"
-    url = "https://" + host + f"/prompt/{enc}?width=1200&height=1600&model=flux&nologo=true&seed={seed}"
+    url = "https://" + "image.pollinations.ai" + f"/prompt/{enc}?width=1200&height=1600&model=flux&nologo=true&seed={seed}"
     img = None
     try:
         data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "MakVetCover/2.0"}), timeout=35).read()
@@ -83,37 +78,26 @@ def publish_book_to_woocommerce(book_title, safe_name):
     ck = os.environ.get("WC_CONSUMER_KEY", "").strip()
     cs = os.environ.get("WC_CONSUMER_SECRET", "").strip()
     if not ck or not cs:
-        print("WC keys not set yet - skipping WooCommerce auto-publish.")
+        print("WC keys missing")
         return
-    gh_host = "raw." + "githubusercontent" + ".com"
-    raw_base = "https://" + gh_host + "/MAKVET6991/makvet_kdp_factory/main/generated_books"
-    cover_url = f"{raw_base}/{safe_name}_Cover.jpg"
-    pdf_url = f"{raw_base}/{safe_name}_Interior.pdf"
-    wc_host = "makvetmarket" + ".com"
-    store_api = "https://" + wc_host + "/wp-json/wc/v3/products"
+    raw_base = "https://" + "https://githubusercontent.com" + "/MAKVET6991/makvet_kdp_factory/main/generated_books"
+    store_api = "https://" + "makvetmarket.com" + "/wp-json/wc/v3/products"
     auth = base64.b64encode(f"{ck}:{cs}".encode()).decode()
-
     payload = json.dumps({
         "name": f"{book_title} (Instant Printable PDF)",
         "type": "simple",
         "regular_price": "4.99",
         "virtual": True,
         "downloadable": True,
-        "description": f"Instant Digital Download! Enjoy 48 printable high-resolution coloring pages in '{book_title}' by MALIK ANAS HOLDINGS LLC. Print at home as many times as you like!",
+        "description": f"Instant Digital Download! 48 printable high-resolution coloring pages in '{book_title}' by MALIK ANAS HOLDINGS LLC.",
         "short_description": "Instant PDF Digital Download (48 Pages, 8.5 x 11 in) — Print unlimited copies at home!",
-        "images": [{"src": cover_url}],
-        "downloads": [{"name": f"{book_title} - Printable PDF", "file": pdf_url}],
+        "images": [{"src": f"{raw_base}/{safe_name}_Cover.jpg"}],
+        "downloads": [{"name": f"{book_title} - Printable PDF", "file": f"{raw_base}/{safe_name}_Interior.pdf"}],
         "status": "publish"
     }).encode("utf-8")
-
-    req = urllib.request.Request(store_api, data=payload, headers={
-        "Authorization": f"Basic {auth}",
-        "Content-Type": "application/json",
-        "User-Agent": "MakVetAutoPublisher/1.0"
-    })
+    req = urllib.request.Request(store_api, data=payload, headers={"Authorization": f"Basic {auth}", "Content-Type": "application/json", "User-Agent": "MakVetAuto/1.0"})
     resp = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", errors="ignore")
-    prod = json.loads(resp)
-    print(f"PUBLISHED_TO_MAKVETMARKET_STORE! ID: {prod.get('id')} | URL: {prod.get('permalink')}")
+    print("PUBLISHED_TO_STORE_OK:", json.loads(resp).get("permalink"))
 
 def main():
     if os.environ.get("PUBLISH_ONLY") == "1":
@@ -122,21 +106,15 @@ def main():
         title, _ = BOOK_TOPICS[(last_num - 1) % len(BOOK_TOPICS)]
         publish_book_to_woocommerce(f"{title} - Vol. {last_num}", f"KDP_Book_{last_num}")
         return
-
     os.makedirs("generated_books", exist_ok=True)
-    st_file = "kdp_state.json"
-    st = json.load(open(st_file)) if os.path.exists(st_file) else {"book_num": 1}
+    st = json.load(open("kdp_state.json")) if os.path.exists("kdp_state.json") else {"book_num": 1}
     b_num = st["book_num"]
     title, prompt = BOOK_TOPICS[(b_num - 1) % len(BOOK_TOPICS)]
-    full_title = f"{title} - Vol. {b_num}"
-    safe_name = f"KDP_Book_{b_num}"
-
+    full_title, safe_name = f"{title} - Vol. {b_num}", f"KDP_Book_{b_num}"
     build_kdp_interior_pdf(full_title, prompt, f"generated_books/{safe_name}_Interior.pdf", num_pages=24, base_seed=b_num * 500)
     build_kdp_cover_image(full_title, prompt, f"generated_books/{safe_name}_Cover.jpg", seed=b_num * 999)
-
     st["book_num"] = b_num + 1
-    json.dump(st, open(st_file, "w"))
-    print(f"GENERATED_BOOK_READY: {full_title}")
+    json.dump(st, open("kdp_state.json", "w"))
 
 if __name__ == "__main__":
     main()
